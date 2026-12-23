@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IC²: Imagine–Compare–Correct Planning with World Models for Aerial Image-Goal Navigation</title>
+<meta name="description" content="A single trajectory, corrected twice: IC² reads the direction of correction from the discrepancy between an imagined endpoint and the goal image, using 2 world-model rollouts per step instead of 96.">
+<meta property="og:title" content="IC²: Imagine–Compare–Correct Planning with World Models for Aerial Image-Goal Navigation">
+<meta property="og:description" content="A single trajectory, corrected twice: IC² reads the direction of correction from the discrepancy between an imagined endpoint and the goal image, using 2 world-model rollouts per step instead of 96.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c4530a'/%3E%3Ctext x='15' y='22' font-family='Georgia,serif' font-size='16' font-weight='bold' fill='white' text-anchor='middle'%3EIC²%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<style>
+:root{--bg:#f6f5f0;--fg:#1f1f1c;--muted:#6b6a63;--faint:#9a998f;--line:#dcdad2;--card:#fffefb;--accent:#245e91;--ours:#c4530a;--hl:#f7ebe1;--btn:#ffffff;}
+:root[data-theme="dark"]{--bg:#17181a;--fg:#e8e6df;--muted:#a9a79e;--faint:#7d7b73;--line:#33343a;--card:#1f2023;--accent:#7fb0dc;--ours:#f0955a;--hl:#33291f;--btn:#24252a;}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Source Serif 4",Georgia,serif;font-size:18px;line-height:1.62}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+html[data-lang="en"] .zh{display:none} html[data-lang="zh"] .en{display:none}
+
+/* hero */
+.hero{position:relative;height:100vh;min-height:520px;overflow:hidden;background:#000}
+.hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:100% 50%;opacity:.92}.hero .htxt{text-shadow:0 2px 18px rgba(0,0,0,.55)}
+.hero .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.15) 0%,rgba(0,0,0,.05) 45%,rgba(0,0,0,.55) 100%)}
+.hero .htxt{position:absolute;left:6vw;right:30vw;bottom:14vh;color:#fff}
+.hero h1{font-weight:600;font-size:clamp(44px,7vw,88px);margin:0;letter-spacing:-1px}
+.hero p{font-size:clamp(17px,2vw,23px);margin:.4em 0 0;max-width:720px;opacity:.95}
+@media (max-aspect-ratio:1/1){.hero video{object-position:50% 0}.hero .htxt{left:20px;right:20px;text-align:center}.hero p{margin:.4em auto 0}}
+.hero .scroll{position:absolute;bottom:26px;left:0;right:0;text-align:center;color:#fff;font-size:11px;letter-spacing:.18em;opacity:.85}
+.hero .scroll:after{content:"";display:block;width:1px;height:26px;background:#fff;margin:8px auto 0;opacity:.7}
+
+/* toggles */
+.toggles{position:fixed;top:14px;right:16px;z-index:50;display:flex;gap:8px}
+.toggles button{font-family:"JetBrains Mono",monospace;font-size:12px;background:var(--btn);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer;opacity:.92}
+
+/* layout */
+.wrap{display:grid;grid-template-columns:220px minmax(0,840px);gap:56px;justify-content:center;padding:64px 24px 80px}
+nav.toc{position:sticky;top:40px;align-self:start;font-size:14px;line-height:1.45;border-left:1px solid var(--line);padding-left:14px;max-height:calc(100vh - 80px);overflow:auto}
+nav.toc a{display:block;color:var(--muted);padding:4px 0}
+nav.toc a.sub{padding-left:10px;font-size:12.5px;color:var(--faint)}
+nav.toc a.on{color:var(--fg);font-weight:600}
+main{min-width:0}
+h1.title{font-weight:500;font-size:44px;line-height:1.15;margin:0 0 14px;letter-spacing:-.5px}
+.authors{font-size:17px;color:var(--fg)} .venue{font-size:14px;color:var(--muted);margin-top:4px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 26px}
+.btns a{display:inline-flex;align-items:center;gap:7px;font-size:14.5px;color:var(--fg);background:var(--btn);border:1px solid var(--line);border-radius:8px;padding:6px 14px}
+.btns a:hover{text-decoration:none;border-color:var(--faint)}
+.btns a.off{color:var(--faint);cursor:default}
+.btns svg{width:15px;height:15px}
+hr{border:0;border-top:1px solid var(--line);margin:8px 0 26px}
+h2{font-weight:500;font-size:34px;margin:46px 0 14px;letter-spacing:-.3px}
+h3{font-weight:500;font-size:24px;margin:30px 0 8px}
+p{margin:0 0 14px}
+figure{margin:22px 0 26px}
+figure img,figure video{width:100%;display:block;border-radius:10px;border:1px solid var(--line);background:#fff}
+figure.dark video{background:#000}
+figcaption{font-size:14.5px;color:var(--muted);margin-top:8px;line-height:1.5}
+figcaption b{color:var(--fg)}
+ul.contrib{padding-left:22px} ul.contrib li{margin-bottom:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stat .n{white-space:nowrap;font-size:30px;font-weight:600;color:var(--ours);line-height:1.1}
+.stat .l{font-size:13.5px;color:var(--muted);margin-top:4px;line-height:1.35}
+.cap{font-size:13.5px;color:var(--muted);text-align:center;margin-top:5px}
+.eq{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 18px;margin:14px 0;overflow-x:auto}
+.eq .lab{font-size:13px;color:var(--muted);font-family:"JetBrains Mono",monospace}
+table.res{border-collapse:collapse;width:100%;font-size:15.5px;margin:10px 0 6px}
+table.res th,table.res td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left}
+table.res th{font-weight:600;color:var(--muted);font-size:14px}
+table.res td.num{font-variant-numeric:tabular-nums}
+pre.bib{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:13px;overflow-x:auto;font-family:"JetBrains Mono",monospace;line-height:1.5}
+footer{text-align:center;color:var(--faint);font-size:13px;padding:20px 0 40px}
+@media (max-width:980px){.wrap{grid-template-columns:minmax(0,1fr);gap:0}nav.toc{display:none}h1.title{font-size:34px}}
+.btns a.off:hover{border-color:var(--line)} .btns .soon{font-size:12px;color:var(--faint)}
+figure.narrow{max-width:600px;margin-left:auto;margin-right:auto}
+ol.steps{list-style:none;padding:0;margin:18px 0 22px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+ol.steps li{border-top:2px solid var(--ours);padding-top:10px;font-size:16px;line-height:1.5}
+ol.steps b{display:block;font-size:19px;color:var(--ours);font-weight:600;margin-bottom:3px}
+.scrollx{overflow-x:auto}
+figure img.pad{padding:12px 14px}
+table.res th.num,table.res td.num{text-align:right;white-space:nowrap}
+table.res tr.ours td{background:var(--hl)} table.res tr.ours td:first-child{white-space:nowrap}
+.eps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.eps button{font:inherit;font-size:14px;line-height:1.3;text-align:left;color:var(--muted);background:none;border:0;padding:0;cursor:pointer}
+.eps img{display:block;width:100%;height:auto;border-radius:8px;border:2px solid var(--line);margin-bottom:5px}
+.eps button[aria-pressed="true"]{color:var(--fg);font-weight:600} .eps button[aria-pressed="true"] img{border-color:var(--ours)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media (max-width:640px){.wrap{padding:36px 18px 60px}.stats,ol.steps{grid-template-columns:1fr}.eps{grid-template-columns:repeat(2,1fr)}h1.title{font-size:29px}table.res{font-size:14px}table.res th,table.res td{padding:7px 6px}}
+</style>
+</head>
+<body>
+<div class="toggles"><button id="lang" type="button">中文</button><button id="theme" type="button">Dark</button></div>
+
+<section class="hero" id="top">
+  <video poster="assets/hero_poster.jpg" autoplay muted loop playsinline aria-hidden="true"><source src="assets/hero_portrait.mp4" media="(max-aspect-ratio: 1/1)" type="video/mp4"><source src="assets/hero.mp4" type="video/mp4"></video>
+  <script>if(matchMedia("(max-aspect-ratio: 1/1)").matches)document.querySelector(".hero video").poster="assets/hero_portrait_poster.jpg"</script>
+  <div class="shade"></div>
+  <div class="htxt">
+    <h1>IC²</h1>
+    <p class="en">Imagine where the trajectory ends, compare it with the goal image, and correct it</p>
+    <p class="zh">想象轨迹的终点，与目标图比对，然后修正</p>
+  </div>
+  <div class="scroll mono"><span class="en">SCROLL TO EXPLORE</span><span class="zh">向下滚动</span></div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc">
+  <a href="#title"><span class="en">Title</span><span class="zh">标题</span></a>
+  <a href="#abstract"><span class="en">Abstract</span><span class="zh">摘要</span></a>
+  <a href="#video"><span class="en">Video</span><span class="zh">视频</span></a>
+  <a href="#idea"><span class="en">Key idea</span><span class="zh">核心想法</span></a>
+  <a href="#method"><span class="en">Method</span><span class="zh">方法</span></a>
+  <a href="#results"><span class="en">Results</span><span class="zh">结果</span></a>
+  <a href="#demos"><span class="en">Demonstrations</span><span class="zh">演示</span></a>
+  <a href="#limitations"><span class="en">Limitations</span><span class="zh">局限</span></a>
+  <a href="#citation"><span class="en">Citation</span><span class="zh">引用</span></a>
+  <a href="#acknowledgements"><span class="en">Acknowledgements</span><span class="zh">致谢</span></a>
+</nav>
+
+<main>
+<section id="title">
+  <h1 class="title">IC²: Imagine–Compare–Correct Planning with World Models for Aerial Image-Goal Navigation</h1>
+  <div class="authors">Hong Hong, Feiyu Liao, Haitao Wang, Guowei Zou, Yukun Qian, Hejun Wu<sup>*</sup></div>
+  <div class="venue"><span class="en">Sun Yat-sen University</span><span class="zh">中山大学</span></div>
+  <div class="venue" style="font-size:13px;margin-top:2px"><sup>*</sup><span class="en">Corresponding author</span><span class="zh">通讯作者</span></div>
+  <div class="btns">
+    <a class="off" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Paper <span class="soon"><span class="en">coming soon</span><span class="zh">即将发布</span></span></a>
+    <a class="off" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>Code <span class="soon"><span class="en">coming soon</span><span class="zh">即将发布</span></span></a>
+    <a href="#video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><span class="en">Video</span><span class="zh">视频</span></a>
+  </div>
+  <hr>
+</section>
+
+<section id="abstract">
+  <h2><span class="en">Abstract</span><span class="zh">摘要</span></h2>
+  <p class="en">Aerial image-goal navigation requires a drone to fly to the location where a single goal image was taken. Existing world-model-based methods imagine the future views of many candidate trajectories, score each one against the goal image, and select the best. However, this score compresses the visual discrepancy between the imagined view and the goal image into a scalar, discarding the direction in which the trajectory should be corrected. As a result, these methods must evaluate many candidates to compensate, which leads to heavy computation and high planning latency. To address this limitation, we propose Imagine–Compare–Correct (IC²), which reformulates trajectory planning as discrepancy-guided trajectory correction. Specifically, IC² imagines a trajectory's endpoint view with a frozen world model, and a lightweight comparator predicts a position and heading correction from its discrepancy with the goal image. This lets IC² directly use the directional information in the visual discrepancy to correct the trajectory, with very few world-model rollouts. Extensive offline and closed-loop simulation experiments show that IC² outperforms state-of-the-art methods, improving navigation performance substantially while using more than an order of magnitude fewer world-model rollouts.</p>
+  <p class="zh">无人机图像目标导航要求无人机飞到一张目标图的拍摄地点。现有的世界模型方法先想象许多候选轨迹的未来画面，再逐一与目标图比较打分，选出最好的一条。但打分把想象画面与目标图之间的视觉差异压缩成一个标量，丢掉了轨迹该往哪个方向修正的信息。这些方法只能靠评估大量候选来弥补，因此计算量大、规划延迟高。为此，我们提出“想象–比对–修正”（IC²），把轨迹规划重新表述为由差异引导的轨迹修正。IC² 用冻结的世界模型想象轨迹终点的画面，再由一个轻量的比对网络，根据它与目标图的差异预测位置和偏航的修正量。这样，IC² 能直接利用视觉差异中的方向信息修正轨迹，只需要很少的世界模型推演。大量离线与闭环仿真实验表明，IC² 优于现有最好的方法，在明显提升导航性能的同时，世界模型推演次数减少了一个数量级以上。</p>
+</section>
+
+<section id="video">
+  <figure>
+    <video src="assets/full_video.mp4" poster="assets/full_video_poster.jpg" controls muted playsinline preload="none"></video>
+    <figcaption><b><span class="en">Overview video.</span><span class="zh">介绍视频。</span></b> <span class="en">The idea, one planning step, and four closed-loop episodes in two minutes. No sound.</span><span class="zh">两分钟看完核心想法、一步规划的过程和四道闭环题。无声。</span></figcaption>
+  </figure>
+</section>
+
+<section id="idea">
+  <h2><span class="en">Key idea: the difference tells which way</span><span class="zh">核心想法：差异本身就指明方向</span></h2>
+  <p class="en">A score tells how far an imagined view is from the goal, but not which way to move. Planners that only score must therefore try many candidates, each with its own world-model rollout. The discrepancy itself carries more. In the example below, the goal building appears at the left edge of the imagined view but at the center of the goal image, so the trajectory should turn left. IC² reads this direction and corrects a single trajectory.</p>
+  <p class="zh">分数只说明想象画面离目标有多远，不说明该往哪边走。只靠打分的规划器因此要尝试许多候选，每条候选都要做一次世界模型推演。差异本身包含更多信息：在下面的例子里，目标建筑在想象画面的左边缘，在目标图中却位于正中，所以轨迹应该向左修正。IC² 读出这个方向，直接修正一条轨迹。</p>
+  <figure>
+    <img src="assets/idea.jpg" alt="Left: a selection-based planner scores many candidate trajectories. Right: IC² compares one imagined view with the goal image and turns left." loading="lazy">
+    <figcaption><b><span class="en">Figure 1: Selection and correction.</span><span class="zh">图 1：选择与修正。</span></b> <span class="en">Even the candidate with the lowest score can end beside the goal. IC² corrects one trajectory by comparing its imagined endpoint with the goal.</span><span class="zh">得分最低（最好）的候选也可能停在目标旁边。IC² 把一条轨迹的想象终点与目标比对，直接修正这条轨迹。</span></figcaption>
+  </figure>
+  <p class="en">We tested this by shifting the endpoint of ground-truth trajectories. The scalar score rises on both sides of the goal, so one evaluation cannot tell left from right. The predicted correction follows the signed offset.</p>
+  <p class="zh">我们移动真值轨迹的终点来验证这一点。标量分数在目标两侧都会上升，单次打分分不清左右；预测的修正量则跟随偏移的正负方向变化。</p>
+  <figure class="narrow">
+    <img class="pad" src="assets/direction.png" alt="Top: the scalar score is symmetric around zero offset. Bottom: the predicted correction is close to the signed ground-truth correction." loading="lazy">
+    <figcaption><b><span class="en">Figure 2: The discrepancy carries direction; a scalar score does not.</span><span class="zh">图 2：差异带有方向，标量分数没有。</span></b> <span class="en">The endpoint is shifted laterally (left) or rotated in heading (right). Lines show the median, shading the interquartile range.</span><span class="zh">左列横向移动终点，右列旋转终点偏航。线为中位数，阴影为四分位距。</span></figcaption>
+  </figure>
+</section>
+
+<section id="method">
+  <h2><span class="en">Method</span><span class="zh">方法</span></h2>
+  <p class="en">IC² starts from straight flight and repeats three steps. The world model stays frozen, and only the comparator is trained.</p>
+  <p class="zh">IC² 从直飞轨迹出发，重复下面三步。世界模型保持冻结，只训练比对网络。</p>
+  <ol class="steps">
+    <li><b><span class="en">Imagine</span><span class="zh">想象</span></b><span class="en">The world model rolls out the current trajectory once and imagines the view at its endpoint.</span><span class="zh">世界模型对当前轨迹推演一次，想象终点处的画面。</span></li>
+    <li><b><span class="en">Compare</span><span class="zh">比对</span></b><span class="en">The comparator compares this view with the goal patch by patch, in the feature space of the world model.</span><span class="zh">比对网络在世界模型的特征空间里，逐图块比对想象画面与目标图。</span></li>
+    <li><b><span class="en">Correct</span><span class="zh">修正</span></b><span class="en">It predicts a translation and a heading change, which are applied to the trajectory.</span><span class="zh">它预测平移量和偏航变化，并施加到轨迹上。</span></li>
+  </ol>
+  <figure>
+    <img class="pad" src="assets/method.png" alt="Overview of IC²: inference loop of imagine, compare, and correct, and training of the comparator." loading="lazy">
+    <figcaption><b><span class="en">Figure 3: Overview of IC².</span><span class="zh">图 3：IC² 总览。</span></b> <span class="en">(a) Inference. (b) Training: candidates perturb the ground-truth trajectory, and the targets come from ground-truth poses only. Imagined features are decoded for visualization only.</span><span class="zh">(a) 推理。(b) 训练：对真值轨迹加扰动得到候选，监督只来自真值位姿。想象特征的解码只用于可视化。</span></figcaption>
+  </figure>
+  <div class="eq"><div class="lab"><span class="en">One correction</span><span class="zh">一次修正</span></div><div class="tex" data-tex="A^{(k+1)} = A^{(k)} \oplus g\big(\hat z^{(k)},\, z_g,\, z_t,\, \pi(A^{(k)})\big),\qquad k=0,\dots,K-1">A(k+1) = A(k) ⊕ g(ẑ(k), z_g, z_t, π(A(k))),  k = 0, …, K−1</div></div>
+  <p class="en">Here <i>g</i> is the comparator. It takes the features of the imagined endpoint, the goal image, and the current view, together with the endpoint pose. We use two corrections, so one planning step costs two rollouts. The drone executes the first waypoint and then replans.</p>
+  <p class="zh">其中 <i>g</i> 是比对网络，输入是想象终点、目标图和当前画面的特征，以及终点位姿。我们修正两次，所以每步规划只需两次推演。无人机执行第一个航点后重新规划。</p>
+</section>
+
+<section id="results">
+  <h2><span class="en">Results</span><span class="zh">结果</span></h2>
+  <div class="stats">
+    <div class="stat"><div class="n">2</div><div class="l"><span class="en">world-model rollouts per planning step, against 96 for selection-based planners</span><span class="zh">次世界模型推演完成一步规划，基于选择的规划器要 96 次</span></div></div>
+    <div class="stat"><div class="n">79.3%</div><div class="l"><span class="en">of episodes enter the goal radius (OSR), against 59.7% for the selection baseline</span><span class="zh">的题飞进目标半径（OSR），选择类基线为 59.7%</span></div></div>
+    <div class="stat"><div class="n">54 ms</div><div class="l"><span class="en">per planning step on one RTX 4080, against 261 ms for the selection baseline</span><span class="zh">完成一步规划（单张 RTX 4080），选择类基线为 261 ms</span></div></div>
+  </div>
+  <p class="en">In 300 closed-loop AirSim episodes over six scenes, IC² has the highest OSR, SR, and SPL among all compared methods. The correction also helps an existing planner: applied once to the output of Det. Baseline, it raises all three metrics.</p>
+  <p class="zh">在 6 个场景、300 道 AirSim 闭环题上，IC² 的 OSR、SR 和 SPL 在所有对比方法中最高。修正也能帮助已有的规划器：对 Det. Baseline 的输出修正一次，三项指标都会提升。</p>
+  <div class="scrollx"><table class="res">
+    <thead><tr><th><span class="en">Method</span><span class="zh">方法</span></th><th class="num"><span class="en">Rollouts/step</span><span class="zh">推演/步</span></th><th class="num">OSR ↑</th><th class="num">SR ↑</th><th class="num">SPL ↑</th><th class="num"><span class="en">Time/step</span><span class="zh">耗时/步</span> ↓</th></tr></thead>
+    <tbody>
+      <tr><td>ViNT</td><td class="num">–</td><td class="num">54.7</td><td class="num">12.3</td><td class="num">11.9</td><td class="num">12.5 ms</td></tr>
+      <tr><td>NWM</td><td class="num">96</td><td class="num">67.3</td><td class="num">19.0</td><td class="num">15.7</td><td class="num">80.5 s</td></tr>
+      <tr><td>Det. Baseline</td><td class="num">96</td><td class="num">58.3</td><td class="num">11.0</td><td class="num">9.9</td><td class="num">240 ms</td></tr>
+      <tr><td>UA-NWM</td><td class="num">96</td><td class="num">59.7</td><td class="num">9.3</td><td class="num">8.6</td><td class="num">261 ms</td></tr>
+      <tr class=ours><td>Det. Baseline + corr.</td><td class="num">97</td><td class="num">75.3</td><td class="num">17.0</td><td class="num">16.5</td><td class="num">254 ms</td></tr>
+      <tr class=ours><td>IC²</td><td class="num">2</td><td class="num"><b>79.3</b></td><td class="num"><b>26.0</b></td><td class="num"><b>25.3</b></td><td class="num">54 ms</td></tr>
+    </tbody>
+  </table></div>
+  <figcaption><b><span class="en">Table 1: Closed-loop navigation (%).</span><span class="zh">表 1：闭环导航（%）。</span></b> <span class="en">OSR counts an episode once the drone enters the 20 m goal radius. SR and SPL also require it to stop there, using an image-similarity stop rule shared by all methods. Shaded rows are ours. The selection baseline in the numbers above is UA-NWM, which uses the same frozen world model as IC². ViNT is the strongest policy and NWM the strongest selection-based planner in OSR and SR; the paper lists all methods.</span><span class="zh">OSR：飞进目标 20 m 半径即算成功。SR 和 SPL 还要求在半径内停下，所有方法共用同一个基于图像相似度的停止规则。底色行是我们的方法。上方数字中的选择类基线是 UA-NWM，它与 IC² 使用同一个冻结的世界模型。按 OSR 和 SR，ViNT 是最强的策略类方法，NWM 是最强的选择类规划器；完整对比见论文。</span></figcaption>
+</section>
+
+<section id="demos">
+  <h2><span class="en">Demonstrations</span><span class="zh">演示</span></h2>
+  <p class="en">Correction (IC², left) and selection (right) fly the same episode with the same frozen world model. A run ends when the drone enters the 20 m radius around the goal.</p>
+  <p class="zh">修正（IC²，左）与选择（右）用同一个冻结的世界模型飞同一道题。无人机进入目标 20 m 半径即结束。</p>
+  <figure style="margin-bottom:0">
+    <video id="epv" src="assets/episode1.mp4" poster="assets/episode1.jpg" controls muted loop playsinline preload="none" width="1440" height="810" style="height:auto"></video>
+  </figure>
+  <div class="eps">
+    <button type="button" data-ep="1" aria-pressed="true"><img src="assets/episode1.jpg" alt="" loading="lazy" width="960" height="540"><span class="en">1. Goal almost straight ahead</span><span class="zh">1. 目标接近正前方</span></button>
+    <button type="button" data-ep="2" aria-pressed="false"><img src="assets/episode2.jpg" alt="" loading="lazy" width="960" height="540"><span class="en">2. Goal to the right</span><span class="zh">2. 目标在右侧</span></button>
+    <button type="button" data-ep="3" aria-pressed="false"><img src="assets/episode3.jpg" alt="" loading="lazy" width="960" height="540"><span class="en">3. Large left turn</span><span class="zh">3. 大角度左转</span></button>
+    <button type="button" data-ep="4" aria-pressed="false"><img src="assets/episode4.jpg" alt="" loading="lazy" width="960" height="540"><span class="en">4. Large right turn</span><span class="zh">4. 大角度右转</span></button>
+  </div>
+  <figcaption style="margin-top:12px"><b><span class="en">Selected episodes.</span><span class="zh">挑选的例子。</span></b> <span class="en">The selection baseline is UA-NWM. We chose these four episodes to illustrate the behavior, and IC² reaches the goal in all of them; Table 1 gives the overall results. Flights are replayed in AirSim from the recorded poses, with frames interpolated between waypoints.</span><span class="zh">选择类基线为 UA-NWM。这四道题是我们挑来展示行为的，IC² 都飞到了目标；整体结果见表 1。画面按记录的位姿在 AirSim 中回放，航点之间的画面为插值渲染。</span></figcaption>
+</section>
+
+<section id="limitations">
+  <h2><span class="en">Limitations</span><span class="zh">局限</span></h2>
+  <p class="en">IC² decides where to move but not when to stop. Most of its failed episodes stop too early or fail to stop inside the goal radius, so SR stays well below OSR. It has no explicit obstacle avoidance. We evaluate only in simulation, in scenes shared with training and without flight dynamics; we have not yet tested it on a real drone.</p>
+  <p class="zh">IC² 决定往哪里飞，但不决定何时停。它失败的题大多是停得太早，或进入目标半径后没有停下，所以 SR 明显低于 OSR。它没有显式的避障。我们只在仿真中评测，场景与训练集相同，也没有模拟飞行动力学，还没有在真实无人机上测试。</p>
+</section>
+
+<section id="citation">
+  <h2><span class="en">Citation</span><span class="zh">引用</span></h2>
+<pre class="bib">@article{hong2026ic2,
+  title   = {{IC}$^2$: Imagine--Compare--Correct Planning with World Models for Aerial Image-Goal Navigation},
+  author  = {Hong, Hong and Liao, Feiyu and Wang, Haitao and Zou, Guowei and Qian, Yukun and Wu, Hejun},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</pre>
+</section>
+
+<section id="acknowledgements">
+  <h2><span class="en">Acknowledgements</span><span class="zh">致谢</span></h2>
+  <p class="en">IC² builds on the world model of <a href="https://duryi.github.io/UA-NWM-Project-Page/">UA-NWM</a> (<a href="https://arxiv.org/abs/2608.05597">paper</a>). We thank its authors for releasing their code, models, and the <a href="https://huggingface.co/datasets/DurYi/AirGoal-10k">AirGoal-10k</a> dataset.</p>
+  <p class="zh">IC² 建立在 <a href="https://duryi.github.io/UA-NWM-Project-Page/">UA-NWM</a>（<a href="https://arxiv.org/abs/2608.05597">论文</a>）的世界模型之上。感谢作者开源代码、模型和 <a href="https://huggingface.co/datasets/DurYi/AirGoal-10k">AirGoal-10k</a> 数据集。</p>
+</section>
+</main>
+</div>
+<footer><span class="en">Page template adapted from <a href="https://teamflowrl.github.io/">TeamFlowRL</a></span><span class="zh">页面模板改自 <a href="https://teamflowrl.github.io/">TeamFlowRL</a></span></footer>
+
+<script>
+const root=document.documentElement,$=id=>document.getElementById(id);
+const store=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},load=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+function setLang(l){root.dataset.lang=l;root.lang=l==='zh'?'zh-CN':'en';$('lang').textContent=l==='en'?'中文':'English';}
+function setTheme(t){root.dataset.theme=t;$('theme').textContent=t==='dark'?'Light':'Dark';}
+setLang(load('ic2_lang')==='zh'?'zh':'en');
+setTheme(load('ic2_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+$('lang').onclick=()=>{setLang(root.dataset.lang==='en'?'zh':'en');store('ic2_lang',root.dataset.lang)};
+$('theme').onclick=()=>{setTheme(root.dataset.theme==='dark'?'light':'dark');store('ic2_theme',root.dataset.theme)};
+addEventListener('load',()=>{if(window.katex)document.querySelectorAll('.tex').forEach(e=>katex.render(e.dataset.tex,e,{displayMode:true,throwOnError:false}))});
+// highlight the current section in the table of contents
+const links=[...document.querySelectorAll('nav.toc a')],targets=links.map(a=>document.querySelector(a.getAttribute('href')));
+const mark=()=>{let k=0;targets.forEach((t,i)=>{if(t.getBoundingClientRect().top<140)k=i});links.forEach((a,i)=>a.classList.toggle('on',i===k))};
+addEventListener('scroll',mark,{passive:true});mark();
+// episode viewer: one video at a time, played only while visible
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches,epv=$('epv'),eps=[...document.querySelectorAll('.eps button')];
+const play=v=>v.play().catch(()=>{});
+eps.forEach(b=>b.onclick=()=>{eps.forEach(x=>x.setAttribute('aria-pressed',x===b));epv.poster=`assets/episode${b.dataset.ep}.jpg`;epv.src=`assets/episode${b.dataset.ep}.mp4`;play(epv)});
+const hero=document.querySelector('.hero video');
+if(still)hero.pause();
+else new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?play(e.target):e.target.pause()),{threshold:.25}).observe(epv),new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?play(e.target):e.target.pause())).observe(hero);
+</script>
+</body>
+</html>
